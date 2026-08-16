@@ -1,0 +1,282 @@
+openapi: 3.0.3
+info:
+  title: Realtime Channels API
+  version: 1.1.0
+  description: JWT auth (register/login), room registry, and event history.
+servers:
+  - url: http://localhost:3000
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthCredentials'
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserResponse'
+        '400':
+          description: Validation error
+        '409':
+          description: Username taken or reserved
+  /auth/login:
+    post:
+      summary: Login and receive JWT
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthCredentials'
+      responses:
+        '200':
+          description: Token issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '400':
+          description: Validation error
+        '401':
+          description: Invalid credentials
+  /rooms:
+    get:
+      summary: List all registered rooms
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Room list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rooms]
+                properties:
+                  rooms:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RoomSummary'
+        '401':
+          description: Unauthorized
+    post:
+      summary: Create a room (max 5 per user)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: string
+                  pattern: '^[a-zA-Z0-9_-]{1,32}$'
+      responses:
+        '201':
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomSummary'
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '409':
+          description: Duplicate id or per-user limit
+  /rooms/{id}/users:
+    get:
+      summary: Online users in a room
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Online usernames
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [room, users]
+                properties:
+                  room:
+                    type: string
+                  users:
+                    type: array
+                    items:
+                      type: string
+        '401':
+          description: Unauthorized
+        '404':
+          description: Room not found
+  /rooms/{id}:
+    delete:
+      summary: Delete room (owner or admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id:
+                    type: string
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Room not found
+  /events/{room}:
+    get:
+      summary: Fetch recent events for a room
+      operationId: listRoomEvents
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: room
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9_-]{1,32}$'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Event history (newest first)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [room, events]
+                properties:
+                  room:
+                    type: string
+                  events:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RoomEvent'
+        '400':
+          description: Invalid room or limit
+        '401':
+          description: Missing or invalid JWT
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AuthCredentials:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          pattern: '^[a-zA-Z0-9_-]{2,24}$'
+        password:
+          type: string
+          minLength: 6
+          maxLength: 72
+    AuthUserResponse:
+      type: object
+      required: [username, role]
+      properties:
+        username:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+    AuthTokenResponse:
+      type: object
+      required: [accessToken, username, role]
+      properties:
+        accessToken:
+          type: string
+        username:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+    RoomSummary:
+      type: object
+      required: [id, createdBy, createdAt, onlineCount]
+      properties:
+        id:
+          type: string
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        onlineCount:
+          type: integer
+    RoomEvent:
+      type: object
+      required: [id, room, author, kind, message, timestamp]
+      properties:
+        id:
+          type: string
+          format: uuid
+        room:
+          type: string
+        author:
+          type: string
+        kind:
+          type: string
+          enum: [message, task, notification]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+        timestamp:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode:
+          type: integer
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        error:
+          type: string

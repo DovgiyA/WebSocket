@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Реалтайм-каналы</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <header>
+        <h1>Реалтайм-каналы</h1>
+        <p class="subtitle">Socket.IO · NestJS · Redis</p>
+        <p id="status" class="status" data-testid="status">Не авторизован</p>
+      </header>
+
+      <section id="authPanel" class="panel" aria-label="Авторизация">
+        <div class="tabs">
+          <button type="button" id="tabLogin" class="tab active">Вход</button>
+          <button type="button" id="tabRegister" class="tab">Регистрация</button>
+        </div>
+        <label>
+          Имя пользователя
+          <input id="username" type="text" maxlength="24" placeholder="alice" data-testid="username" />
+        </label>
+        <label>
+          Пароль
+          <input id="password" type="password" maxlength="72" placeholder="••••••" data-testid="password" />
+        </label>
+        <button id="authBtn" type="button" data-testid="auth-submit">Войти</button>
+      </section>
+
+      <section id="appPanel" class="hidden" aria-label="Приложение">
+        <section class="panel" aria-label="Комнаты">
+          <div class="row-between">
+            <h2>Комнаты</h2>
+            <span id="ownedCount" class="muted" data-testid="owned-count">0/5</span>
+          </div>
+          <div class="row">
+            <input id="newRoomId" type="text" maxlength="32" placeholder="имя-комнаты" data-testid="new-room-id" />
+            <button id="createRoomBtn" type="button" data-testid="create-room">Создать</button>
+          </div>
+          <label>
+            Выберите комнату
+            <select id="roomSelect" data-testid="room-select">
+              <option value="">— нет комнат —</option>
+            </select>
+          </label>
+          <div id="roomUsersBox" class="room-users hidden">
+            <h3>Онлайн в выбранной комнате</h3>
+            <ul id="roomUsersPreview" data-testid="room-users-preview"></ul>
+            <div class="actions">
+              <button id="joinRoomBtn" type="button" disabled data-testid="join-room">Войти в комнату</button>
+              <button id="deleteRoomBtn" type="button" class="danger hidden" data-testid="delete-room">Удалить</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Чат">
+          <div class="row-between">
+            <h2>Чат: <span id="currentRoomLabel" data-testid="current-room">—</span></h2>
+            <button id="leaveBtn" type="button" disabled data-testid="leave-room">Покинуть</button>
+          </div>
+          <label>
+            Тип
+            <select id="kind" data-testid="kind">
+              <option value="message">message</option>
+              <option value="task">task</option>
+              <option value="notification">notification</option>
+            </select>
+          </label>
+          <label>
+            Сообщение
+            <input id="message" type="text" maxlength="500" placeholder="Текст события" data-testid="message" />
+          </label>
+          <button id="sendBtn" type="button" disabled data-testid="send">Отправить</button>
+          <div class="columns">
+            <div>
+              <h3>События</h3>
+              <ul id="events" data-testid="events"></ul>
+            </div>
+            <div>
+              <h3>Онлайн</h3>
+              <ul id="users" data-testid="users"></ul>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
